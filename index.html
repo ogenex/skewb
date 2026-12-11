@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16181d">
+  <title>Skewb Solver</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Skewb Solver</h1>
+    <button id="helpBtn" class="ghost" aria-label="How to use">?</button>
+  </header>
+
+  <main>
+    <p id="hint" class="hint">Pick a colour, then tap stickers to copy your Skewb.</p>
+
+    <div id="netWrap">
+      <svg id="net" viewBox="0 0 400 300" role="img" aria-label="Skewb faces"></svg>
+    </div>
+
+    <div id="palette" role="radiogroup" aria-label="Colours"></div>
+
+    <div class="row">
+      <button id="solveBtn" class="primary">Solve</button>
+    </div>
+    <div class="row small">
+      <button id="clearBtn" class="ghost">Clear</button>
+      <button id="solvedBtn" class="ghost">Fill solved</button>
+      <button id="scrambleBtn" class="ghost">Random scramble</button>
+    </div>
+
+    <section id="result" hidden>
+      <div id="message"></div>
+      <div id="moves"></div>
+      <div id="stepper" class="row" hidden>
+        <button id="prevBtn" class="ghost">◀ Back</button>
+        <span id="stepLabel"></span>
+        <button id="nextBtn" class="ghost">Next ▶</button>
+      </div>
+      <div id="stepper2" class="row small" hidden>
+        <button id="editBtn" class="ghost">Edit stickers</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="help">
+    <h2>How to use</h2>
+    <ol>
+      <li>Hold your Skewb any way you like. Whatever is facing you is <b>F</b>ront, the top is <b>U</b>p.</li>
+      <li>Copy each face into the matching square. For <b>R</b>, <b>B</b> and <b>L</b>, turn the whole puzzle so that face is toward you, keeping the top on top. For <b>U</b>, tip the top toward you (the front edge ends up at the bottom). For <b>D</b>, tip the bottom toward you (the front edge ends up at the top).</li>
+      <li>Hold the puzzle the way you started, with the same front and top, and tap <b>Solve</b>.</li>
+    </ol>
+    <h3>Moves</h3>
+    <p>Every move turns half the puzzle around one corner, a third of a turn <b>clockwise as if you are looking straight at that corner</b>. A <b>'</b> (prime) means anticlockwise.</p>
+    <svg id="cornerDiagram" viewBox="0 0 220 200" aria-label="Which corner each move turns"></svg>
+    <ul class="moves-key">
+      <li><b>R</b> — bottom, right, back corner</li>
+      <li><b>L</b> — bottom, left, front corner</li>
+      <li><b>U</b> — top, left, back corner</li>
+      <li><b>B</b> — bottom, left, back corner</li>
+    </ul>
+    <p>The top-front-right corner never moves, which is why the solution only works when you hold the puzzle the way you entered it.</p>
+    <form method="dialog"><button class="primary">Got it</button></form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
