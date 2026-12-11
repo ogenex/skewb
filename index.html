@@ -37,6 +37,15 @@
     <section id="result" hidden>
       <div id="message"></div>
       <div id="moves"></div>
+      <div id="view3dWrap" hidden>
+        <svg id="view3d" aria-label="3D view of the puzzle and the next move"></svg>
+        <p id="moveCaption" class="caption"></p>
+        <div class="row small">
+          <button id="replayBtn" class="ghost">↻ Replay move</button>
+          <button id="resetViewBtn" class="ghost">Reset view</button>
+        </div>
+        <p class="caption muted">Drag the puzzle to look around it.</p>
+      </div>
       <div id="stepper" class="row" hidden>
         <button id="prevBtn" class="ghost">◀ Back</button>
         <span id="stepLabel"></span>

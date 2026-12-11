@@ -1,6 +1,7 @@
 import {
   FACES, SOLVED, applyMove, MOVE_NAMES, solve, init, validate, randomScramble, applyAlg, diagnose,
 } from './src/skewb.js';
+import { SkewbView } from './src/view3d.js';
 
 const COLOURS = [
   { c: 'W', name: 'White', hex: '#f4f4f4' },
@@ -38,6 +39,8 @@ let stickers = loadStickers();
 let selected = 'W';
 let solution = null; // { start, moves }
 let step = 0;
+let animating = false;
+const view = new SkewbView(document.getElementById('view3d'));
 
 function loadStickers() {
   const s = localStorage.getItem('skewb.stickers');
@@ -109,11 +112,46 @@ function drawPalette() {
   }
 }
 
-function currentDisplay() {
-  if (!solution) return stickers;
+function stateAt(n) {
   let s = solution.start;
-  for (let i = 0; i < step; i++) s = applyMove(s, MOVE_NAMES.indexOf(solution.moves[i]));
+  for (let i = 0; i < n; i++) s = applyMove(s, MOVE_NAMES.indexOf(solution.moves[i]));
   return s;
+}
+function currentDisplay() {
+  return solution ? stateAt(step) : stickers;
+}
+
+async function animate(fromStep, move) {
+  animating = true;
+  setButtons();
+  view.setState(stateAt(fromStep), move);
+  $('moveCaption').innerHTML = describeHtml(move);
+  await view.play(move);
+  animating = false;
+}
+
+async function next() {
+  if (animating || !solution || step >= solution.moves.length) return;
+  await animate(step, solution.moves[step]);
+  step++;
+  renderSolution();
+}
+
+async function replay() {
+  if (animating || !solution || !solution.moves.length) return;
+  if (step > 0) {
+    await animate(step - 1, solution.moves[step - 1]);
+  } else {
+    await animate(0, solution.moves[0]);
+  }
+  renderSolution();
+}
+
+function setButtons() {
+  if (!solution) return;
+  $('prevBtn').disabled = animating || step === 0;
+  $('nextBtn').disabled = animating || step >= solution.moves.length;
+  $('replayBtn').disabled = animating;
 }
 
 // ---- Editing ----------------------------------------------------------------
@@ -191,6 +229,7 @@ function showMessage(html, isError, keepSuspects = false) {
   $('moves').innerHTML = '';
   $('stepper').hidden = true;
   $('stepper2').hidden = true;
+  $('view3dWrap').hidden = true;
   draw();
 }
 
@@ -207,18 +246,25 @@ function renderSolution() {
     const chip = document.createElement('button');
     chip.className = 'move' + (i < step ? ' done' : i === step ? ' current' : '');
     chip.textContent = m;
-    chip.addEventListener('click', () => { step = i; renderSolution(); });
+    chip.addEventListener('click', () => { if (!animating) { step = i; renderSolution(); } });
     box.appendChild(chip);
   });
   $('stepper').hidden = moves.length === 0;
   $('stepper2').hidden = false;
   $('stepLabel').textContent = step < moves.length ? `Move ${step + 1} of ${moves.length}` : 'Done!';
-  $('prevBtn').disabled = step === 0;
-  $('nextBtn').disabled = step >= moves.length;
+  setButtons();
+  $('view3dWrap').hidden = moves.length === 0;
+  view.setState(currentDisplay(), step < moves.length ? moves[step] : null);
+  $('moveCaption').innerHTML = step < moves.length ? `Next: ${describeHtml(moves[step])}` : 'Solved!';
   $('hint').textContent = step < moves.length
     ? `Next: ${describe(moves[step])}. Highlighted stickers are the ones that move.`
     : 'Solved. Tap a sticker to enter a new puzzle.';
   draw();
+}
+
+function describeHtml(m) {
+  const corner = { R: 'bottom-right-back', L: 'bottom-left-front', U: 'top-left-back', B: 'bottom-left-back' }[m[0]];
+  return `<b>${m}</b>: turn the half with the <b>${corner}</b> corner a third of a turn <b>${m.endsWith("'") ? 'anticlockwise' : 'clockwise'}</b>, as seen looking at that corner.`;
 }
 
 function describe(m) {
@@ -271,8 +317,10 @@ $('scrambleBtn').addEventListener('click', () => {
   saveStickers();
   draw();
 });
-$('prevBtn').addEventListener('click', () => { if (step > 0) { step--; renderSolution(); } });
-$('nextBtn').addEventListener('click', () => { if (step < solution.moves.length) { step++; renderSolution(); } });
+$('prevBtn').addEventListener('click', () => { if (!animating && step > 0) { step--; renderSolution(); } });
+$('nextBtn').addEventListener('click', next);
+$('replayBtn').addEventListener('click', replay);
+$('resetViewBtn').addEventListener('click', () => view.resetView());
 $('editBtn').addEventListener('click', () => { exitSolution(); draw(); });
 $('helpBtn').addEventListener('click', () => $('help').showModal());
 

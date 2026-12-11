@@ -52,3 +52,14 @@ dialog form { display: flex; justify-content: center; margin-top: 12px; }
 #message summary { cursor: pointer; color: var(--accent); }
 #message.error { color: var(--text); }
 #message.error > b:first-child { color: #ff8a8a; }
+
+#view3d { width: 100%; max-width: 340px; aspect-ratio: 1; display: block; margin: 6px auto 0; touch-action: none; cursor: grab; }
+.st3 { stroke: #0c0d10; stroke-width: 0.06; stroke-linejoin: round; }
+.core3 { stroke: #0c0d10; stroke-width: 0.04; }
+.axis3 { fill: none; stroke: #4f8cff; stroke-width: 0.06; }
+.axis3.behind { stroke-dasharray: 0.08 0.06; }
+.axislabel3 { fill: #4f8cff; font-size: 0.38px; paint-order: stroke; stroke: #22252c; stroke-width: 0.08px; font-weight: 700; text-anchor: middle; }
+.arrow3 { fill: none; stroke: #4f8cff; stroke-width: 0.07; stroke-linecap: round; }
+.arrowhead3 { fill: #4f8cff; }
+.caption { text-align: center; margin: 6px 0; }
+.caption.muted { color: var(--muted); font-size: .85rem; }

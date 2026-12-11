@@ -255,7 +255,7 @@ export function randomScramble(n = 11, rng = Math.random) {
   return out.join(' ');
 }
 
-export { SLOTS, FACE_GEOM };
+export { SLOTS, FACE_GEOM, AXES };
 
 // ---- Diagnosis ------------------------------------------------------------
 // When a position passes the sticker checks but cannot be solved, the puzzle
