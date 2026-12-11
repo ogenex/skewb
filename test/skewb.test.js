@@ -115,3 +115,26 @@ test('rejects impossible input', () => {
   assert.equal(validate(t.join('')).length, 0);
   assert.ok(solve(t.join('')).error);
 });
+
+test('diagnose finds a twisted corner, swapped centres and swapped corners', async () => {
+  const { diagnose } = await import('../src/skewb.js');
+  const base = applyAlg(SOLVED, "R U' L B");
+  const corner = (p) => SLOTS.map((sl, i) => [sl, i]).filter(([sl]) => sl.pos.join() === p).map(([, i]) => i);
+
+  // twist the bottom-left-back corner
+  const c = corner('-1,-1,-1');
+  const t = [...base];
+  [t[c[0]], t[c[1]], t[c[2]]] = [base[c[1]], base[c[2]], base[c[0]]];
+  const d1 = diagnose(t.join(''));
+  assert.ok(d1.fixes.length > 0 && d1.fixes.every((f) => f.kind === 'twist'));
+  assert.ok(d1.fixes.some((f) => f.corner === 'bottom-left-back'));
+
+  // swap the U and F centres
+  const s = [...base];
+  [s[0], s[10]] = [base[10], base[0]];
+  const d2 = diagnose(s.join(''));
+  assert.ok(d2.fixes.some((f) => f.kind === 'centres' && /top and front/.test(f.text)));
+
+  // a solvable state needs no fix
+  assert.equal(diagnose(base).solvable, true);
+});

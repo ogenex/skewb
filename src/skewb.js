@@ -256,3 +256,83 @@ export function randomScramble(n = 11, rng = Math.random) {
 }
 
 export { SLOTS, FACE_GEOM };
+
+// ---- Diagnosis ------------------------------------------------------------
+// When a position passes the sticker checks but cannot be solved, the puzzle
+// (or the entry) has one piece in a state that turning can never produce. Try
+// each single physical repair and report the ones that make it solvable.
+
+const CORNER_WORDS = (c) => [c[1] > 0 ? 'top' : 'bottom', c[0] > 0 ? 'right' : 'left', c[2] > 0 ? 'front' : 'back'].join('-');
+const FACE_WORDS = { U: 'top', D: 'bottom', F: 'front', B: 'back', R: 'right', L: 'left' };
+
+function solvable(state) {
+  return !!solve(state).moves;
+}
+
+function swapAt(state, pairs) {
+  const a = [...state];
+  for (const [i, j] of pairs) [a[i], a[j]] = [state[j], state[i]];
+  return a.join('');
+}
+
+// Returns { fixes: [{ kind, text, slots }] }. An empty list means more than one
+// thing is wrong.
+export function diagnose(state) {
+  if (validate(state).length) return { fixes: [] };
+  if (solvable(state)) return { fixes: [], solvable: true };
+  const fixes = [];
+
+  // 1. One corner twisted in place.
+  CORNERS.forEach((c, ci) => {
+    const s = CORNER_SLOTS[ci];
+    for (const dir of [1, 2]) {
+      const a = [...state];
+      for (let k = 0; k < 3; k++) a[s[(k + dir) % 3]] = state[s[k]];
+      if (solvable(a.join(''))) {
+        fixes.push({
+          kind: 'twist',
+          corner: CORNER_WORDS(c),
+          text: `the ${CORNER_WORDS(c)} corner is twisted. Turn that corner piece a third of a turn ${dir === 1 ? 'clockwise' : 'anticlockwise'} (looking at the corner).`,
+          slots: s,
+        });
+      }
+    }
+  });
+
+  // 2. Two centres swapped.
+  for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
+    const a = CENTRE_SLOTS[i];
+    const b = CENTRE_SLOTS[j];
+    if (solvable(swapAt(state, [[a, b]]))) {
+      fixes.push({
+        kind: 'centres',
+        text: `the ${FACE_WORDS[FACES[i]]} and ${FACE_WORDS[FACES[j]]} centres are swapped. Swap those two centre pieces.`,
+        slots: [a, b],
+      });
+    }
+  }
+
+  // 3. Two corners swapped (only checked if nothing simpler explains it).
+  if (!fixes.length) {
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+      const si = CORNER_SLOTS[i];
+      const sj = CORNER_SLOTS[j];
+      for (let r = 0; r < 3; r++) {
+        const a = [...state];
+        for (let k = 0; k < 3; k++) {
+          a[si[k]] = state[sj[(k + r) % 3]];
+          a[sj[(k + r) % 3]] = state[si[k]];
+        }
+        if (!validate(a.join('')).length && solvable(a.join(''))) {
+          fixes.push({
+            kind: 'corners',
+            text: `the ${CORNER_WORDS(CORNERS[i])} and ${CORNER_WORDS(CORNERS[j])} corners are swapped. Swap those two corner pieces.`,
+            slots: [...si, ...sj],
+          });
+          break;
+        }
+      }
+    }
+  }
+  return { fixes };
+}

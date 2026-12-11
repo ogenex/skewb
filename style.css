@@ -1,4 +1,5 @@
 :root { color-scheme: dark; --bg: #16181d; --panel: #22252c; --text: #e9eaee; --muted: #9aa0ab; --accent: #4f8cff; }
+[hidden] { display: none !important; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); -webkit-tap-highlight-color: transparent; }
@@ -43,3 +44,11 @@ dialog form { display: flex; justify-content: center; margin-top: 12px; }
 #cornerDiagram .flabel { fill: var(--muted); font-size: 14px; text-anchor: middle; }
 #cornerDiagram .note { fill: #6fd08c; font-size: 12px; }
 .moves-key { list-style: none; padding: 0; }
+
+.sticker.suspect { stroke: #ff4d4d; stroke-width: 4; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { stroke: #fff; } }
+#message p { margin: 8px 0; }
+#message details { margin-top: 8px; color: var(--text); }
+#message summary { cursor: pointer; color: var(--accent); }
+#message.error { color: var(--text); }
+#message.error > b:first-child { color: #ff8a8a; }

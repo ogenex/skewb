@@ -1,5 +1,5 @@
 import {
-  FACES, SOLVED, applyMove, MOVE_NAMES, solve, init, validate, randomScramble, applyAlg,
+  FACES, SOLVED, applyMove, MOVE_NAMES, solve, init, validate, randomScramble, applyAlg, diagnose,
 } from './src/skewb.js';
 
 const COLOURS = [
@@ -82,7 +82,7 @@ function draw(state = currentDisplay()) {
     polys[i].setAttribute('fill', c === EMPTY ? BLANK_HEX : HEX[c]);
   }
   // highlight the half that the next move turns
-  polys.forEach((p) => p.classList.remove('moving'));
+  polys.forEach((p, i) => { p.classList.remove('moving'); p.classList.toggle('suspect', suspects.includes(i)); });
   if (solution && step < solution.moves.length) {
     const before = currentDisplay();
     const after = applyMove(before, MOVE_NAMES.indexOf(solution.moves[step]));
@@ -129,6 +129,7 @@ function paint(i) {
 
 function exitSolution() {
   solution = null;
+  suspects = [];
   step = 0;
   $('result').hidden = true;
   $('hint').textContent = 'Pick a colour, then tap stickers to copy your Skewb.';
@@ -142,13 +143,47 @@ function doSolve() {
   const errs = validate(stickers);
   if (errs.length) return showMessage(errs.join('<br>'), true);
   const res = solve(stickers);
-  if (res.error) return showMessage(res.error, true);
+  if (res.error) {
+    showMessage('This position can\'t be reached by turning a Skewb. Working out which piece is wrong…', true);
+    setTimeout(() => showRepair(diagnose(stickers).fixes), 30);
+    return;
+  }
   solution = { start: stickers, moves: res.moves };
   step = 0;
   renderSolution();
 }
 
-function showMessage(html, isError) {
+let suspects = [];
+
+const POP_HOWTO = `<details><summary>How to take a piece out</summary>
+<p>Turn one half of the puzzle about halfway (so it sits at an angle), then gently lever up a centre piece with a fingernail or a guitar pick. Once a centre is out, the corners next to it lift out too. Put pieces back the way you want them, refit the centre last, and turn the half back into line.</p>
+<p>Go gently: forcing a corner while the puzzle is lined up can break the clip.</p></details>`;
+
+function showRepair(fixes) {
+  const twists = fixes.filter((f) => f.kind === 'twist');
+  const centres = fixes.filter((f) => f.kind === 'centres');
+  const corners = fixes.filter((f) => f.kind === 'corners');
+  let html = '<b>This position can\'t be reached by turning a Skewb.</b> ';
+  html += 'First double-check the entry, especially the U and D faces, which are easy to copy the wrong way round. If the entry is right, a piece on your puzzle has been put back wrong (often after a pop). ';
+  if (twists.length) {
+    const dir = twists[0].text.includes('anticlockwise') ? 'anticlockwise' : 'clockwise';
+    html += `<p><b>One corner is twisted in place.</b> It's one of the highlighted corners: ${twists.map((f) => f.corner).join(', ')}. The app can't tell which, because twisting any of these the same way would make the puzzle solvable. Look for the one whose colours look wrong next to its neighbours, then turn that corner piece a third of a turn <b>${dir}</b> (as seen looking at the corner) by taking it out and putting it back rotated.</p>`;
+  } else if (centres.length === 15) {
+    html += '<p><b>Two centre pieces have been swapped.</b> Swapping any two centres fixes this, so take out any two centres and swap them, then solve again.</p>';
+  } else if (centres.length) {
+    html += `<p><b>Two centre pieces are swapped.</b> Any of these fixes it: ${centres.map((f) => f.text.replace(/^the /, '').replace(/\. .*$/, '')).join('; ')}.</p>`;
+  } else if (corners.length) {
+    html += `<p><b>Two corner pieces are swapped.</b> Possible pairs: ${corners.map((f) => f.text.replace(/^the /, '').replace(/ are swapped\..*$/, '')).join('; ')}. Swap them back.</p>`;
+  } else {
+    html += '<p>More than one thing is out of place, so the app can\'t pinpoint it. Recheck every face. If it still fails, take the puzzle apart and reassemble it solved.</p>';
+  }
+  if (twists.length || centres.length || corners.length) html += POP_HOWTO;
+  suspects = fixes.length === 15 ? [] : [...new Set(fixes.flatMap((f) => f.slots))];
+  showMessage(html, true, true);
+}
+
+function showMessage(html, isError, keepSuspects = false) {
+  if (!keepSuspects) suspects = [];
   solution = null;
   $('result').hidden = false;
   $('message').innerHTML = html;
