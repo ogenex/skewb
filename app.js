@@ -292,8 +292,6 @@ function drawCornerDiagram() {
     html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${dashed ? 'hidden' : 'edge'}"/>`;
   }
   // visible faces labels
-  const faceLabel = (t, p) => { const [x, y] = P(p); html += `<text x="${x}" y="${y + 5}" class="flabel">${t}</text>`; };
-  faceLabel('U', [0, 1, 0]); faceLabel('F', [0.1, -0.45, 1]); faceLabel('R', [1, 0, 0]);
   const marks = { R: [1, -1, -1], L: [-1, -1, 1], U: [-1, 1, -1], B: [-1, -1, -1] };
   for (const [name, c] of Object.entries(marks)) {
     const [x, y] = P(c);
